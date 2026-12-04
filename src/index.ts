@@ -9,7 +9,7 @@ const main = async () => {
         if (process.platform !== `win32`) { throw new Error(`This action can only run on Windows runner.`); }
         let projectPath = core.getInput(`project-path`, { required: true });
         core.info(`project-path: "${projectPath}"`);
-        if (!projectPath.endsWith(`.sln`)) {
+        if (!projectPath.toLowerCase().endsWith(`.sln`)) {
             projectPath = path.join(projectPath, `**/*.sln`);
         }
         let solution = projectPath;
@@ -201,7 +201,7 @@ async function findAppPackagesDirectory(projectPath: string): Promise<string> {
 async function getCertificatePath(projectPath: string): Promise<string> {
     let certificatePath = core.getInput(`certificate-path`).trim() || `${projectPath}/**/*.pfx`;
     core.info(`certificate-path: "${certificatePath}"`);
-    if (!certificatePath.endsWith(`.pfx`)) {
+    if (!certificatePath.toLowerCase().endsWith(`.pfx`)) {
         certificatePath = path.join(certificatePath, `**/*.pfx`);
     }
     if (certificatePath.includes(`*`)) {
@@ -216,6 +216,8 @@ async function getCertificatePath(projectPath: string): Promise<string> {
         const unityCertificate = certificateFiles.find(file => file.includes(`_TemporaryKey.pfx`) || file.includes(`TestCertificate.pfx`));
         certificatePath = unityCertificate || certificateFiles[0];
     }
+    // msbuild reads a relative certificate path from the project folder, not the workspace
+    certificatePath = path.resolve(certificatePath);
     try {
         await fs.promises.access(certificatePath, fs.constants.R_OK);
         const stat = await fs.promises.stat(certificatePath);
